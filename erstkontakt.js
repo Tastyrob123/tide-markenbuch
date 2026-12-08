@@ -393,11 +393,18 @@
     var gesamt = nF + S.eigene.length + nN + aus.length + Object.keys(S.wahl).filter(function (k) { return S.wahl[k].wert; }).length + (S.logo ? 1 : 0) + S.fotos.length;
     var z = $('[data-zaehl]'); if (z) { z.textContent = gesamt; z.hidden = !gesamt; }
     var st = $('[data-sendestand]');
-    if (st) st.textContent = S.gesendet ? 'Gespeichert am ' + new Date(S.gesendet).toLocaleString('de-CH', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) + '.' : (gesamt ? gesamt + ' Änderungen, noch nicht gesendet.' : 'Noch nicht gesendet.');
+    if (st) st.textContent = S.gesendet ? (window.MB_SENDEN ? 'Gesendet am ' : 'Gespeichert am ') + new Date(S.gesendet).toLocaleString('de-CH', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) + '.' : (gesamt ? gesamt + ' Änderungen, noch nicht gesendet.' : 'Noch nicht gesendet.');
   }
   var sendeKnopf = $('[data-senden]');
   if (sendeKnopf) sendeKnopf.addEventListener('click', function () {
-    S.gesendet = Date.now(); speichere();
+    var st = $('[data-sendestand]');
+    if (!window.MB_SENDEN) { S.gesendet = Date.now(); speichere(); zeichneAuswahl(); return; }
+    sendeKnopf.disabled = true; if (st) st.textContent = 'Wird gesendet …';
+    window.MB_SENDEN(S, function (ok) {
+      sendeKnopf.disabled = false;
+      if (ok) { S.gesendet = Date.now(); speichere(); zeichneAuswahl(); }
+      else if (st) st.textContent = 'Das Senden hat nicht geklappt. Bitte noch einmal versuchen.';
+    });
   });
   var reset = $('[data-zuruecksetzen]');
   if (reset) reset.addEventListener('click', function () {
